@@ -1,0 +1,233 @@
+ 
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>IW Performance</title>
+<style>
+*{box-sizing:border-box}
+body{background:#141817;color:#fff;font-family:Arial,sans-serif;margin:0;padding:18px;max-width:750px;margin:auto}
+h1,h2,h3{color:#a6e85c}
+h1{margin-bottom:5px}
+section{background:#242b28;padding:18px;border-radius:16px;margin:16px 0}
+input,select,button{width:100%;padding:12px;margin:6px 0;border-radius:8px;border:1px solid #555;font-size:16px}
+input,select{background:#151a17;color:white}
+button{background:#a6e85c;color:#141817;font-weight:bold}
+small{color:#b8c2ba}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stats div{background:#151a17;padding:12px;border-radius:10px}
+strong{color:#a6e85c;font-size:23px}
+details{padding:14px 0;border-bottom:1px solid #48534b}
+summary{font-weight:bold;cursor:pointer}
+p{line-height:1.5}
+</style>
+</head>
+<body>
+<h1>IW PERFORMANCE</h1>
+<small>ASSESSORIA ESPORTIVA | MTB 2027</small>
+
+<section>
+<h2>Minha evolução</h2>
+<small>Últimos 7 dias</small>
+<div class="stats">
+<div><strong id="km">0</strong><p>KM</p></div>
+<div><strong id="hours">0</strong><p>Horas</p></div>
+<div><strong id="elev">0</strong><p>Subida (m)</p></div>
+</div>
+<p id="load"></p>
+<p>Meta: MTB categoria PRÓ — 60 km</p>
+</section>
+
+<section>
+<h2>Planilha semanal</h2>
+<p>Fase inicial: base aeróbica e adaptação muscular.</p>
+
+<details>
+<summary>Segunda — Academia A</summary>
+<p>Leg press: 3x10</p>
+<p>Levantamento romeno: 3x10</p>
+<p>Panturrilha: 3x15</p>
+<p>Prancha: 3x30 segundos</p>
+</details>
+
+<details>
+<summary>Terça — Bike 50 km</summary>
+<p>Resistência aeróbica em ritmo de conversa. Reduza a distância se necessário para manter o esforço leve.</p>
+</details>
+
+<details>
+<summary>Quarta — Academia B</summary>
+<p>Supino: 3x12</p>
+<p>Remada: 3x12</p>
+<p>Puxada frontal: 3x12</p>
+<p>Prancha lateral: 3x30 segundos</p>
+</details>
+
+<details>
+<summary>Quinta — Bike</summary>
+<p>60 a 90 minutos de resistência aeróbica, incluindo subidas controladas.</p>
+</details>
+
+<details>
+<summary>Sexta — Academia C</summary>
+<p>Ponte de glúteos: 2x12</p>
+<p>Step-up leve: 2x10</p>
+<p>Remada: 2x12</p>
+<p>Mobilidade: 10 minutos</p>
+<p>Evite fadigar as pernas antes do pedal longo.</p>
+</details>
+
+<label>Dia do pedal longo</label>
+<select id="longday">
+<option>Sábado</option>
+<option>Domingo</option>
+</select>
+<p>Pedal longo inicial: 90 a 120 minutos em ritmo leve. Descanse no outro dia.</p>
+<small>Na academia, comece com cargas leves a moderadas, sem chegar à falha muscular.</small>
+</section>
+
+<section>
+<h2>Registrar atividade</h2>
+<form id="form">
+<label>Data</label>
+<input type="date" id="date" required>
+<label>Modalidade</label>
+<select id="type">
+<option>MTB</option>
+<option>Road</option>
+<option>Academia</option>
+<option>Rolo</option>
+<option>Caminhada</option>
+<option>Corrida</option>
+<option>Deslocamento de bike</option>
+</select>
+<label>Distância em km</label>
+<input type="number" id="distance" min="0" step="0.1" value="0">
+<label>Duração em minutos</label>
+<input type="number" id="minutes" min="1" required>
+<label>Altimetria em metros</label>
+<input type="number" id="alt" min="0" value="0">
+<label>Frequência cardíaca média</label>
+<input type="number" id="hr" min="30" max="240">
+<label>Esforço percebido de 0 a 10</label>
+<input type="number" id="rpe" min="0" max="10" required>
+<label>Exercícios, cargas ou observações</label>
+<input id="notes" placeholder="Observações do treino">
+<button>Salvar atividade</button>
+</form>
+</section>
+
+<section>
+<h2>Recuperação</h2>
+<label>Horas de sono</label>
+<input type="number" id="sleep" min="0" max="24" step="0.5">
+<label>Fadiga muscular</label>
+<select id="fatigue">
+<option>Baixa</option>
+<option>Moderada</option>
+<option>Alta</option>
+</select>
+<button onclick="recovery()">Avaliar recuperação</button>
+<p id="advice"></p>
+</section>
+
+<section>
+<h2>Histórico de atividades</h2>
+<div id="history"></div>
+<button onclick="backup()">Exportar histórico CSV</button>
+</section>
+
+<section>
+<h2>Integração Strava</h2>
+<p>⚪ Aguardando conexão</p>
+<p>A sincronização automática será configurada em uma próxima etapa.</p>
+</section>
+
+<small>IW Performance — Versão inicial 1.2. Dados locais neste navegador. Avaliações orientativas, sem diagnóstico médico ou inteligência artificial conectada.</small>
+
+<script>
+const $=id=>document.getElementById(id);
+let data=[];
+try{
+data=JSON.parse(localStorage.getItem("iwdata")||"[]");
+$("longday").value=localStorage.getItem("iwday")||"Domingo";
+}catch(e){}
+$("longday").onchange=()=>{
+try{localStorage.setItem("iwday",$("longday").value)}catch(e){}
+};
+let today=new Date();
+$("date").value=today.getFullYear()+"-"+String(today.getMonth()+1).padStart(2,"0")+"-"+String(today.getDate()).padStart(2,"0");
+
+function save(){
+try{
+localStorage.setItem("iwdata",JSON.stringify(data));
+}catch(e){
+alert("Não foi possível salvar no navegador. Exporte o histórico.");
+}
+}
+
+function render(){
+let cutoff=new Date();
+cutoff.setDate(cutoff.getDate()-6);
+cutoff.setHours(0,0,0,0);
+let recent=data.filter(x=>new Date(x.date+"T00:00:00")>=cutoff&&new Date(x.date+"T00:00:00")<=new Date());
+let sum=k=>recent.reduce((s,x)=>s+Number(x[k]||0),0);
+$("km").textContent=sum("distance").toFixed(1);
+$("hours").textContent=(sum("minutes")/60).toFixed(1);
+$("elev").textContent=sum("alt");
+$("load").textContent="Carga estimada: "+recent.reduce((s,x)=>s+x.minutes*x.rpe,0)+" unidades";
+$("history").replaceChildren();
+if(!data.length)$("history").textContent="Nenhuma atividade registrada.";
+data.slice().reverse().forEach(x=>{
+let p=document.createElement("p");
+p.textContent=x.date+" | "+x.type+" | "+x.distance+" km | "+x.minutes+" min | "+x.alt+" m | FC "+(x.hr||"-")+" | Esforço "+x.rpe+" | "+x.notes;
+$("history").append(p);
+});
+}
+
+$("form").onsubmit=e=>{
+e.preventDefault();
+data.push({
+date:$("date").value,
+type:$("type").value,
+distance:Number($("distance").value),
+minutes:Number($("minutes").value),
+alt:Number($("alt").value),
+hr:Number($("hr").value),
+rpe:Number($("rpe").value),
+notes:$("notes").value
+});
+save();
+render();
+alert("Atividade registrada nesta sessão.");
+};
+
+function recovery(){
+let sleep=Number($("sleep").value);
+let fatigue=$("fatigue").value;
+$("advice").textContent=!$("sleep").value?
+"Informe as horas de sono.":
+sleep<6||fatigue==="Alta"?
+"Priorize descanso e evite intensidade.":
+sleep<7||fatigue==="Moderada"?
+"Prefira treino leve e observe a recuperação.":
+"Se estiver bem e sem dor, siga o treino planejado.";
+}
+
+function backup(){
+let keys=["date","type","distance","minutes","alt","hr","rpe","notes"];
+let quote=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
+let csv=keys.join(",")+"\n"+data.map(x=>keys.map(k=>quote(x[k])).join(",")).join("\n");
+let url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
+let a=document.createElement("a");
+a.href=url;
+a.download="IW-Performance.csv";
+a.click();
+setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+render();
+</script>
+</body>
+</html>
